@@ -4,12 +4,12 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/opt/iclaw/ota-api/ota-api
+ExecStart=/opt/iclaw/iclaw-ota/ota-api/iclaw-ota-api
 Restart=always
 RestartSec=5
 User=root
 Group=root
-WorkingDirectory=/opt/iclaw/ota-api
+WorkingDirectory=/opt/iclaw/iclaw-ota
 
 [Install]
 WantedBy=multi-user.target

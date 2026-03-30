@@ -2,9 +2,23 @@ package service
 
 import (
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
+
+var scriptBase string
+
+func init() {
+	execPath, _ := os.Executable()
+	scriptBase = filepath.Join(filepath.Dir(filepath.Dir(execPath)), "script")
+}
+
+// SetScriptBase for external use
+func SetScriptBase(base string) {
+	scriptBase = base
+}
 
 // UpdateRequest 更新请求
 type UpdateRequest struct {
@@ -33,7 +47,7 @@ type UpdateResult struct {
 
 // CheckVersion 检测版本
 func CheckVersion() (*VersionInfo, error) {
-	cmd := exec.Command("/opt/iclaw/ota-api/script/check-ota.sh")
+	cmd := exec.Command(filepath.Join(scriptBase, "check-ota.sh"))
 	output, err := cmd.Output()
 	if err != nil {
 		return nil, err
@@ -41,7 +55,6 @@ func CheckVersion() (*VersionInfo, error) {
 
 	var info VersionInfo
 	if err := json.Unmarshal(output, &info); err != nil {
-		// 尝试解析原始输出
 		return parseCheckOutput(string(output))
 	}
 
@@ -53,11 +66,11 @@ func ExecuteUpdate(req UpdateRequest) (*UpdateResult, error) {
 	var cmd *exec.Cmd
 
 	if req.Type == "api" {
-		cmd = exec.Command("/opt/iclaw/ota-api/script/update-ota.sh", "api")
+		cmd = exec.Command(filepath.Join(scriptBase, "update-ota.sh"), "api")
 	} else if req.Type == "web" {
-		cmd = exec.Command("/opt/iclaw/ota-api/script/update-ota.sh", "web")
+		cmd = exec.Command(filepath.Join(scriptBase, "update-ota.sh"), "web")
 	} else {
-		cmd = exec.Command("/opt/iclaw/ota-api/script/update-ota.sh")
+		cmd = exec.Command(filepath.Join(scriptBase, "update-ota.sh"))
 	}
 
 	output, err := cmd.CombinedOutput()

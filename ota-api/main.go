@@ -2,26 +2,32 @@ package main
 
 import (
 	"iclaw-ota/handler"
+	"iclaw-ota/service"
+	"os"
+	"path/filepath"
 
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
+	execPath, _ := os.Executable()
+	otaBase := filepath.Dir(filepath.Dir(execPath))
+	staticPath := filepath.Join(otaBase, "bin")
+	scriptBase := filepath.Join(otaBase, "script")
+
+	service.SetScriptBase(scriptBase)
+
 	r := gin.Default()
 
-	// 根路径重定向到 /ui/ota.html
 	r.GET("/", func(c *gin.Context) {
 		c.Redirect(301, "/ui/ota.html")
 	})
 
-	// 静态文件
-	r.Static("/ui", "/opt/iclaw-ota/bin")
+	r.Static("/ui", staticPath)
 
-	// OTA routes
 	r.GET("/ota/check", handler.CheckOtaUpdate)
 	r.POST("/ota/update", handler.ExecuteUpdate)
 
-	// Health check
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok"})
 	})
