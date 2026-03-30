@@ -1,0 +1,15 @@
+[Unit]
+Description=iclaw OTA API Service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/iclaw/ota-api/ota-api
+Restart=always
+RestartSec=5
+User=root
+Group=root
+WorkingDirectory=/opt/iclaw/ota-api
+
+[Install]
+WantedBy=multi-user.target

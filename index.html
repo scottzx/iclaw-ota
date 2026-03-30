@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iClaw OTA 管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .info-value {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+        }
+        .info-value.up-to-date {
+            color: #34c759;
+        }
+        .info-value.update-available {
+            color: #007aff;
+        }
+        .info-value.error {
+            color: #ff3b30;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background: #007aff;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: #0056cc;
+        }
+        .btn-success {
+            background: #34c759;
+            color: white;
+        }
+        .btn-success:hover:not(:disabled) {
+            background: #28a745;
+        }
+        .btn-warning {
+            background: #ff9500;
+            color: white;
+        }
+        .btn-warning:hover:not(:disabled) {
+            background: #e68600;
+        }
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        .log-entry.error {
+            color: #ff3b30;
+        }
+        .log-entry.success {
+            color: #34c759;
+        }
+        .log-entry.info {
+            color: #007aff;
+        }
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-badge.up-to-date {
+            background: #e8f5e9;
+            color: #34c759;
+        }
+        .status-badge.update-available {
+            background: #e3f2fd;
+            color: #007aff;
+        }
+        .status-badge.unknown {
+            background: #f5f5f5;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>iClaw OTA 管理</h1>
+
+        <!-- 版本信息卡片 -->
+        <div class="card">
+            <h2>版本信息</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">当前 API 版本</span>
+                    <span class="info-value" id="currentApiVersion">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">最新 API 版本</span>
+                    <span class="info-value" id="latestApiVersion">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">当前 Web 版本</span>
+                    <span class="info-value" id="currentWebVersion">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">最新 Web 版本</span>
+                    <span class="info-value" id="latestWebVersion">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">更新包大小</span>
+                    <span class="info-value" id="updateSize">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">状态</span>
+                    <span id="updateStatus"><span class="status-badge unknown">未知</span></span>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="checkBtn" onclick="checkVersion()">
+                    检测版本
+                </button>
+                <button class="btn btn-success" id="updateBtn" onclick="executeUpdate()" disabled>
+                    执行更新
+                </button>
+                <button class="btn btn-warning" id="updateApiBtn" onclick="executeUpdate('api')" disabled>
+                    仅更新 API
+                </button>
+                <button class="btn btn-warning" id="updateWebBtn" onclick="executeUpdate('web')" disabled>
+                    仅更新 Web
+                </button>
+            </div>
+        </div>
+
+        <!-- 日志卡片 -->
+        <div class="card">
+            <h2>操作日志</h2>
+            <div class="log-container" id="logContainer">
+                <div class="log-entry info">等待操作...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let versionInfo = null;
+
+        function formatSize(bytes) {
+            if (bytes === 0) return '-';
+            if (!bytes) return '-';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function addLog(message, type = 'info') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function setButtonsEnabled(enabled) {
+            document.getElementById('checkBtn').disabled = !enabled;
+            document.getElementById('updateBtn').disabled = !enabled;
+            document.getElementById('updateApiBtn').disabled = !enabled;
+            document.getElementById('updateWebBtn').disabled = !enabled;
+        }
+
+        function setButtonLoading(btnId, loading) {
+            const btn = document.getElementById(btnId);
+            if (loading) {
+                btn.innerHTML = '<span class="spinner"></span>处理中...';
+                btn.disabled = true;
+            } else {
+                btn.innerHTML = btnId === 'checkBtn' ? '检测版本' : btn.innerHTML;
+                btn.disabled = false;
+            }
+        }
+
+        function resetAllButtons() {
+            document.getElementById('checkBtn').innerHTML = '检测版本';
+            document.getElementById('checkBtn').disabled = false;
+            document.getElementById('updateBtn').disabled = true;
+            document.getElementById('updateApiBtn').disabled = true;
+            document.getElementById('updateWebBtn').disabled = true;
+        }
+
+        function updateVersionDisplay(data) {
+            document.getElementById('currentApiVersion').textContent = data.current_api_version || '-';
+            document.getElementById('latestApiVersion').textContent = data.latest_api_version || '-';
+            document.getElementById('currentWebVersion').textContent = data.current_web_version || '-';
+            document.getElementById('latestWebVersion').textContent = data.latest_web_version || '-';
+            document.getElementById('updateSize').textContent = formatSize(data.size);
+
+            const needsUpdate = data.current_api_version !== data.latest_api_version ||
+                               data.current_web_version !== data.latest_web_version;
+
+            const statusEl = document.getElementById('updateStatus');
+            if (needsUpdate) {
+                statusEl.innerHTML = '<span class="status-badge update-available">有可用更新</span>';
+                document.getElementById('updateBtn').disabled = false;
+                document.getElementById('updateApiBtn').disabled = false;
+                document.getElementById('updateWebBtn').disabled = false;
+            } else if (data.latest_api_version) {
+                statusEl.innerHTML = '<span class="status-badge up-to-date">已是最新</span>';
+            } else {
+                statusEl.innerHTML = '<span class="status-badge unknown">检查失败</span>';
+            }
+        }
+
+        async function checkVersion() {
+            setButtonLoading('checkBtn', true);
+            addLog('开始检测版本...');
+
+            try {
+                const response = await fetch(`/ota/check`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const result = await response.json();
+                addLog(`检测完成`);
+
+                if (result.success && result.data) {
+                    versionInfo = result.data;
+                    updateVersionDisplay(versionInfo);
+
+                    if (versionInfo.latest_api_version) {
+                        addLog(`API: ${versionInfo.current_api_version} -> ${versionInfo.latest_api_version}`, 'info');
+                        addLog(`Web: ${versionInfo.current_web_version} -> ${versionInfo.latest_web_version}`, 'info');
+                    }
+                } else {
+                    addLog(`检测失败: ${result.error || '未知错误'}`, 'error');
+                }
+            } catch (err) {
+                addLog(`请求失败: ${err.message}`, 'error');
+            } finally {
+                setButtonLoading('checkBtn', false);
+            }
+        }
+
+        async function executeUpdate(type = null) {
+            setButtonsEnabled(false);
+            addLog(`开始执行更新... (type: ${type || 'both'})`);
+
+            try {
+                const body = type ? { type } : {};
+                const response = await fetch(`/ota/update`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    addLog('更新执行成功', 'success');
+                    if (result.data) {
+                        if (result.data.api_updated) addLog('API 更新完成', 'success');
+                        if (result.data.web_updated) addLog('Web 更新完成', 'success');
+                    }
+                } else {
+                    addLog(`更新失败: ${result.error || '未知错误'}`, 'error');
+                }
+
+                // 重新检测版本
+                setTimeout(() => checkVersion(), 2000);
+            } catch (err) {
+                addLog(`请求失败: ${err.message}`, 'error');
+            } finally {
+                setButtonsEnabled(true);
+            }
+        }
+
+        // 页面加载时自动检测版本
+        window.addEventListener('load', () => {
+            setTimeout(checkVersion, 500);
+        });
+    </script>
+</body>
+</html>
